@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum ReceiptStatus {
+  PENDING
+  PROCESSED
+  DELETED
+  FAILED
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  name         String
+  icon         String        @default("tag")
+  color        String        @default("#6366f1")
+  type         TransactionType @default(EXPENSE)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  amount      Int
+  type        TransactionType
+  date        DateTime
+  description String?
+  categoryId  String
+  category    Category        @relation(fields: [categoryId], references: [id])
+  receiptId   String?         @unique
+  receipt     Receipt?        @relation(fields: [receiptId], references: [id])
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([date])
+  @@index([categoryId])
+}
+
+model Receipt {
+  id           String        @id @default(cuid())
+  fileName     String
+  filePath     String
+  storeName    String?
+  purchasedAt  DateTime?
+  totalAmount  Int?
+  status       ReceiptStatus @default(PENDING)
+  ocrRawText   String?
+  notes        String?
+  createdAt    DateTime      @default(now())
+  transaction  Transaction?
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  year       Int
+  month      Int
+  amount     Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([categoryId, year, month])
+}
+
+model NotificationSetting {
+  id                      String  @id @default("default")
+  budgetAlertEnabled      Boolean @default(true)
+  budgetThresholdPercent  Int     @default(80)
+  weeklyReportEnabled     Boolean @default(true)
+  reminderEnabled         Boolean @default(false)
+  reminderDayOfWeek       Int     @default(0)
+  pushEnabled             Boolean @default(false)
+  emailEnabled            Boolean @default(false)
+  emailAddress            String?
+  updatedAt               DateTime @updatedAt
+}
